@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Workflow Workspace — 企业级 Agent 工作流落地台</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #111827;
+    --panel2: #172033;
+    --border: #263248;
+    --text: #e5e7eb;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.12);
+    --green: #34d399;
+    --amber: #fbbf24;
+    --radius: 12px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5; padding: 20px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 16px;
+  }
+  .badge {
+    display: inline-flex; font-size: 11.5px; font-weight: 600; color: var(--accent);
+    background: var(--accent-soft); border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 3px 10px; border-radius: 999px; margin-bottom: 8px;
+  }
+  h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .sub { font-size: 13.5px; color: var(--muted); margin-top: 4px; max-width: 720px; }
+  .hdr-actions { display: flex; gap: 8px; }
+  button, .btn-link {
+    cursor: pointer; border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+    padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;
+    transition: all .15s ease; display: inline-flex; align-items: center; gap: 6px;
+  }
+  button:hover, .btn-link:hover { border-color: #475569; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #082f49; }
+  button.primary:hover { filter: brightness(1.08); }
+  .scenarios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  @media (max-width: 820px) { .scenarios { grid-template-columns: 1fr; } }
+  .sc-card {
+    text-align: left; padding: 12px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border);
+    cursor: pointer; transition: all .15s ease;
+  }
+  .sc-card.active { border-color: var(--accent); background: var(--accent-soft); }
+  .sc-card strong { display: block; font-size: 13.5px; color: #f8fafc; margin-bottom: 3px; }
+  .sc-card span { font-size: 12px; color: var(--muted); }
+  .input-bar {
+    display: flex; gap: 10px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .input-bar input {
+    flex: 1; min-width: 260px; background: #0b0f17; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; color: var(--text); font-size: 13.5px;
+  }
+  .dag-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  @media (max-width: 820px) { .dag-row { grid-template-columns: repeat(2, 1fr); } }
+  .node {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 13px 14px;
+    cursor: pointer; transition: all .15s ease; text-align: left;
+  }
+  .node.running { border-color: var(--amber); box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35); }
+  .node.done { border-color: rgba(52, 211, 153, 0.55); }
+  .node.selected { background: var(--panel2); border-color: var(--accent); }
+  .node-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-family: var(--mono); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; display: inline-block; }
+  .dot.running { background: var(--amber); }
+  .dot.done { background: var(--green); }
+  .node-name { font-size: 13.5px; font-weight: 700; color: #f8fafc; }
+  .node-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .main-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+  .panel-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13.5px; font-weight: 700; gap: 8px; flex-wrap: wrap; }
+  pre {
+    background: #070a10; border: 1px solid #1e293b; border-radius: 8px; padding: 12px 14px;
+    font-family: var(--mono); font-size: 12px; line-height: 1.55; color: #cbd5e1;
+    white-space: pre-wrap; max-height: 300px; overflow-y: auto;
+  }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .stat-l { font-size: 11px; color: var(--muted); }
+  .stat-v { font-size: 17px; font-weight: 700; margin-top: 2px; font-family: var(--mono); color: #f8fafc; }
+  footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 18px; }
+  footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="badge" id="badgeText">AI 业务落地样板间 · 4 阶段流式 DAG 工作台</div>
+      <h1 id="titleText">AI Workflow Workspace — 企业工作流与 Agent 演示台</h1>
+      <p class="sub" id="subText">展示如何把混乱的企业人工流程拆成“确定性校验 + 结构化 AI 节点 + 可审计 JSON 输出”，并实时监控 Token 成本与节省工时。点击下方业务场景即可 3 秒模拟完整流式执行。</p>
+    </div>
+    <div class="hdr-actions">
+      <button id="langBtn" type="button">EN</button>
+      <a class="btn-link" href="https://github.com/ccunntr-beep/nextjs-ai-workspace-kit" target="_blank" rel="noopener">GitHub 源码 ↗</a>
+    </div>
+  </header>
+
+  <div class="scenarios" id="scGrid"></div>
+
+  <div class="input-bar">
+    <input id="promptInput" type="text" />
+    <button type="button" class="primary" id="runBtn">运行 4 阶段工作流</button>
+    <button type="button" id="exportBtn">导出 Run JSON</button>
+  </div>
+
+  <div class="dag-row" id="dagRow"></div>
+
+  <div class="main-grid">
+    <div class="panel">
+      <div class="panel-hdr">
+        <span id="jsonTitle">节点结构化输出检视 (Contract JSON)</span>
+        <span style="font-size:11.5px;color:#94a3b8;font-family:var(--mono);" id="activeNodeTag">NODE 4</span>
+      </div>
+      <pre id="jsonView"></pre>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr">
+        <span id="briefTitle">最终业务交付摘要 & 成本监控</span>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-l" id="st1L">总 Token</div><div class="stat-v" id="stTokens">0</div></div>
+        <div class="stat"><div class="stat-l" id="st2L">单次估算成本</div><div class="stat-v" id="stCost" style="color:#34d399;">$0.00</div></div>
+        <div class="stat"><div class="stat-l" id="st3L">对比人工耗时</div><div class="stat-v" id="stSave" style="color:#38bdf8;">—</div></div>
+      </div>
+      <pre id="streamOut"></pre>
+    </div>
+  </div>
+
+  <footer>
+    Built by <a href="https://github.com/ccunntr-beep" target="_blank" rel="noopener">Yong Niu</a> ·
+    AI Workflow &amp; Automation Engineer (`UTC+8`) ·
+    Contact: <a href="mailto:ccunntr@gmail.com">ccunntr@gmail.com</a>
+  </footer>
+</div>
+
+<script>
+const SCENARIOS = [
+  {
+    id: "quote",
+    zh: { t: "① 供应商报价异常对账", d: "自动解析 PDF/CSV 涨价项并生成复核单", prompt: "复核华东包装厂 12 月报价单与上月合同价差异，标出涨幅 > 8% 物料" },
+    en: { t: "1. Supplier Quote Audit", d: "Detect silent unit-cost hikes & draft review sheet", prompt: "Compare Q4 supplier packaging quotes against prior baseline and flag hikes > 8%" },
+    tokens: 1840, cost: "$0.012", saveZh: "2.5 小时 → 4 秒", saveEn: "2.5h → 4s",
+    nodes: [
+      { key: "ingest", zh: ["数据接入与脱敏", "校验字段 / 拦截敏感信息"], en: ["Ingest & Redact", "Validate schema & strip PII"], json: { source: "supplier_quote_dec.csv", rows: 42, pii_redacted: true, schema_status: "passed" } },
+      { key: "diff", zh: ["确定性比价引擎", "纯代码计算涨跌幅，禁 AI 瞎算"], en: ["Deterministic Diff", "Exact math in code, zero LLM guesswork"], json: { flagged_items: 3, max_hike_pct: 24.3, monthly_impact_usd: 1420 } },
+      { key: "draft", zh: ["议价策略与草稿", "生成结构化复核与沟通话术"], en: ["Negotiation Brief", "Draft structured review & vendor note"], json: { top_sku: "MAT-01 Corrugated Box", old_cost: 72.0, new_cost: 89.5, ask: "Hold price through Q1 or split volume" } },
+      { key: "deliver", zh: ["归档与审批推送", "写入台账并推送业务负责人"], en: ["Audit & Dispatch", "Write immutable ledger & notify owner"], json: { status: "awaiting_human_approval", ledger_key: "sha256:8a4f2c91d03e", webhook_sent: true } }
+    ],
+    outZh: "## 报价异常复核结论\n- 扫描物料：42 项｜命中涨幅 >8%：3 项\n- 最大异常：MAT-01 瓦楞纸箱单价 $72.00 → $89.50 (+24.3%)\n- 估算月多支出：$1,420\n\n## 建议下一步（人工一键确认后发出）\n1. 暂缓该物料自动下单，要求供应商出具纸浆涨价凭证；\n2. 同步比对备选供应商（GreenPoly / SafeWrap）交期与含税到厂价。",
+    outEn: "## Quote Drift Summary\n- Scanned: 42 items | Flagged (>8% hike): 3 items\n- Largest jump: MAT-01 Corrugated Box $72.00 → $89.50 (+24.3%)\n- Est. monthly impact: +$1,420\n\n## Recommended Next Steps\n1. Hold auto-PO pending written raw-material justification;\n2. Benchmark backup suppliers (GreenPoly / SafeWrap) for lead time & landed cost."
+  },
+  {
+    id: "support",
+    zh: { t: "② 客户工单分级与知识库草拟", d: "识别退款/投诉/技术问题并草拟标准回复", prompt: "处理售后工单：客户反馈批量导出 CSV 出现乱码并申请加急修复" },
+    en: { t: "2. Ticket Triage & Reply", d: "Classify urgency, fetch KB rules & draft safe reply", prompt: "Urgent ticket: exported CSV shows garbled Chinese characters in Excel" },
+    tokens: 1320, cost: "$0.008", saveZh: "18 分钟 → 3 秒", saveEn: "18m → 3s",
+    nodes: [
+      { key: "ingest", zh: ["工单解析与分类", "识别语言、情绪与风险等级"], en: ["Classify Ticket", "Detect intent, locale & risk"], json: { intent: "technical_bug", priority: "P1", locale: "zh-CN", refund_risk: "low" } },
+      { key: "diff", zh: ["知识库规则检索", "精准匹配已验证解决方案"], en: ["KB Retrieval", "Match verified troubleshooting rules"], json: { kb_id: "KB-EXPORT-UTF8-BOM", root_cause: "Missing UTF-8 BOM header for Windows Excel", fix_verified: true } },
+      { key: "draft", zh: ["安全回复草拟", "不乱承诺赔付，附 2 步自查方案"], en: ["Safe Reply Draft", "No unauthorized promises; clear 2-step fix"], json: { tone: "calm_direct", promises_checked: true, steps: ["Open via Data -> From Text/CSV (UTF-8)", "Switch export flag to utf8-bom"] } },
+      { key: "deliver", zh: ["工单系统回填", "写入标签并转交人工审核发送"], en: ["CRM Sync", "Tag ticket & queue for human send"], json: { status: "ready_for_agent_review", sla_saved_min: 15, escalated_to: "engineering-backlog" } }
+    ],
+    outZh: "## 工单诊断结果\n- 分类：技术缺陷（P1）｜根因：CSV 缺少 UTF-8 BOM 头导致 Excel 打开乱码\n- 合规校验：未触发未经授权的赔付/退款承诺\n\n## 建议回复草稿\n您好，已定位为 Windows Excel 识别 CSV 编码导致的显示问题（原数据未损坏）。\n1. 临时解决：Excel 中通过「数据 → 自文本/CSV → 选择 65001: Unicode (UTF-8)」导入；\n2. 根治进展：已转交研发为导出接口默认补齐 UTF-8 BOM，预计今日完成。",
+    outEn: "## Ticket Triage\n- Category: Bug (P1) | Root cause: missing UTF-8 BOM for Windows Excel\n- Guardrail check: zero unauthorized refund/SLA promises\n\n## Draft Reply\nHi there—your data is intact; this is a UTF-8 BOM encoding issue in Excel.\n1. Quick fix: Excel → Data → From Text/CSV → select UTF-8 (65001);\n2. Permanent fix: logged for our export service to include the BOM header by default."
+  },
+  {
+    id: "report",
+    zh: { t: "③ 业务需求转结构化交付方案", d: "多步骤拆解商业需求、成本与可执行里程碑", prompt: "帮一家 20 人外贸公司规划 30 天 AI 询盘自动筛选与报价草拟落地路线" },
+    en: { t: "3. Brief to Execution Plan", d: "Turn rough business asks into milestones & budgets", prompt: "Scope a 30-day AI RFQ triage and quote-drafting rollout for a 20-person trading team" },
+    tokens: 2460, cost: "$0.018", saveZh: "4 小时 → 6 秒", saveEn: "4h → 6s",
+    nodes: [
+      { key: "ingest", zh: ["痛点与边界识别", "区分人工卡点与不可自动化项"], en: ["Scope Boundaries", "Separate automatable vs human-owned steps"], json: { team_size: 20, core_bottleneck: "manual RFQ sorting & quote lookup", auto_target: "65% repetitive triage" } },
+      { key: "diff", zh: ["确定性架构设计", "拆解工具白名单、审批与回滚"], en: ["Architecture Design", "Define APIs, approval gates & fallback"], json: { components: ["Email/WhatsApp Webhook", "SKU Price DB", "Draft Quote Generator", "Human Send Gate"] } },
+      { key: "draft", zh: ["30 天里程碑输出", "明确每周验收标准与量化指标"], en: ["30-Day Milestones", "Weekly acceptance criteria & KPIs"], json: { week1: "Baseline + sample audit", week2: "Automated triage & tags", week3: "Quote draft generator", week4: "Rollout & cost telemetry" } },
+      { key: "deliver", zh: ["导出可执行简报", "生成 PDF/Markdown 决策文档"], en: ["Export Decision Brief", "Output clean Markdown/PDF handoff"], json: { est_unit_cost_usd: 0.02, human_review_required: true, status: "delivered" } }
+    ],
+    outZh: "## 30 天 AI 落地路线图（20 人外贸团队）\n- 第 1 周：抽样 100 封历史询盘，确立「有效/垃圾/高意向」口径与报价模板；\n- 第 2 周：接入邮件 Webhook，自动提取产品/数量/交期并打标归档；\n- 第 3 周：对接内部成本表，自动草拟英文报价单（**严守人工点发送**）；\n- 第 4 周：上线日报汇总与单次 Token 成本监控，复盘节省工时。\n\n预计效果：把业务员 60%+ 重复筛选和查价时间压到复核环节。",
+    outEn: "## 30-Day Rollout Plan (20-Person Trading Team)\n- Week 1: Audit 100 past RFQs and lock qualification rules + quote templates;\n- Week 2: Connect email webhooks to extract SKU, volume, and target dates automatically;\n- Week 3: Ground draft quotes directly against the internal price DB (human sends final email);\n- Week 4: Ship daily digest + token-cost tracking and measure hours saved."
+  }
+];
+
+let lang = "zh";
+let activeIdx = 0;
+let selectedNode = 3;
+let timer = null;
+
+function render() {
+  const isZh = lang === "zh";
+  document.getElementById("langBtn").textContent = isZh ? "EN" : "中文";
+  document.getElementById("badgeText").textContent = isZh ? "AI 业务落地样板间 · 4 阶段流式 DAG 工作台" : "Live Workflow Demo · 4-Stage Streaming DAG Workspace";
+  document.getElementById("titleText").textContent = isZh ? "AI Workflow Workspace — 企业工作流与 Agent 演示台" : "AI Workflow Workspace — Agentic Rollout Studio";
+  document.getElementById("subText").textContent = isZh
+    ? "展示如何把混乱的企业人工流程拆成“确定性校验 + 结构化 AI 节点 + 可审计 JSON 输出”，并实时监控 Token 成本与节省工时。点击下方业务场景即可 3 秒模拟完整流式执行。"
+    : "Demonstrating how messy manual ops become deterministic validation, structured LLM nodes, auditable JSON contracts, and predictable unit costs. Pick a scenario and run the 4-stage flow.";
+  document.getElementById("runBtn").textContent = isZh ? "运行 4 阶段工作流" : "Run 4-Stage Flow";
+  document.getElementById("exportBtn").textContent = isZh ? "导出 Run JSON" : "Export Run JSON";
+  document.getElementById("jsonTitle").textContent = isZh ? "节点结构化输出检视 (Contract JSON)" : "Node Contract Inspector (JSON)";
+  document.getElementById("briefTitle").textContent = isZh ? "最终业务交付摘要 & 成本监控" : "Business Deliverable & Cost Telemetry";
+  document.getElementById("st1L").textContent = isZh ? "总 Token" : "Total Tokens";
+  document.getElementById("st2L").textContent = isZh ? "单次估算成本" : "Est. Run Cost";
+  document.getElementById("st3L").textContent = isZh ? "对比人工耗时" : "vs Manual Time";
+
+  const sc = SCENARIOS[activeIdx];
+  document.getElementById("scGrid").innerHTML = SCENARIOS.map((s, i) => `
+    <div class="sc-card ${i===activeIdx?'active':''}" data-i="${i}">
+      <strong>${isZh ? s.zh.t : s.en.t}</strong>
+      <span>${isZh ? s.zh.d : s.en.d}</span>
+    </div>
+  `).join("");
+  document.querySelectorAll(".sc-card").forEach(el => {
+    el.addEventListener("click", () => {
+      activeIdx = Number(el.dataset.i);
+      selectedNode = 3;
+      render();
+      runFlow();
+    });
+  });
+
+  document.getElementById("promptInput").value = isZh ? sc.zh.prompt : sc.en.prompt;
+  renderDag(4);
+  showNode(selectedNode);
+  document.getElementById("stTokens").textContent = sc.tokens.toLocaleString();
+  document.getElementById("stCost").textContent = sc.cost;
+  document.getElementById("stSave").textContent = isZh ? sc.saveZh : sc.saveEn;
+  document.getElementById("streamOut").textContent = isZh ? sc.outZh : sc.outEn;
+}
+
+function renderDag(doneCount, runningIdx = -1) {
+  const sc = SCENARIOS[activeIdx];
+  const isZh = lang === "zh";
+  document.getElementById("dagRow").innerHTML = sc.nodes.map((n, i) => {
+    const cls = i === runningIdx ? "running" : (i < doneCount ? "done" : "");
+    const sel = i === selectedNode ? "selected" : "";
+    const txt = isZh ? n.zh : n.en;
+    return `
+      <div class="node ${cls} ${sel}" data-ni="${i}">
+        <div class="node-top"><span>STAGE 0${i+1} · ${n.key.toUpperCase()}</span><span class="dot ${cls}"></span></div>
+        <div class="node-name">${txt[0]}</div>
+        <div class="node-desc">${txt[1]}</div>
+      </div>
+    `;
+  }).join("");
+  document.querySelectorAll(".node").forEach(el => {
+    el.addEventListener("click", () => { selectedNode = Number(el.dataset.ni); showNode(selectedNode); renderDag(doneCount, runningIdx); });
+  });
+}
+
+function showNode(i) {
+  const sc = SCENARIOS[activeIdx];
+  document.getElementById("activeNodeTag").textContent = `STAGE 0${i+1} · ${sc.nodes[i].key.toUpperCase()}`;
+  document.getElementById("jsonView").textContent = JSON.stringify(sc.nodes[i].json, null, 2);
+}
+
+function runFlow() {
+  if (timer) clearInterval(timer);
+  const sc = SCENARIOS[activeIdx];
+  const fullOut = lang === "zh" ? sc.outZh : sc.outEn;
+  document.getElementById("streamOut").textContent = "";
+  let step = 0;
+  renderDag(0, 0);
+  showNode(0);
+  timer = setInterval(() => {
+    step++;
+    if (step < 4) {
+      selectedNode = step;
+      renderDag(step, step);
+      showNode(step);
+      document.getElementById("stTokens").textContent = Math.round(sc.tokens * (step / 4)).toLocaleString();
+      document.getElementById("streamOut").textContent = fullOut.slice(0, Math.round(fullOut.length * (step / 4)));
+    } else {
+      clearInterval(timer);
+      selectedNode = 3;
+      renderDag(4, -1);
+      showNode(3);
+      document.getElementById("stTokens").textContent = sc.tokens.toLocaleString();
+      document.getElementById("streamOut").textContent = fullOut;
+    }
+  }, 420);
+}
+
+document.getElementById("runBtn").addEventListener("click", runFlow);
+document.getElementById("langBtn").addEventListener("click", () => { lang = lang === "zh" ? "en" : "zh"; render(); });
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const sc = SCENARIOS[activeIdx];
+  const payload = { scenario: sc.id, prompt: document.getElementById("promptInput").value, tokens: sc.tokens, cost: sc.cost, stages: sc.nodes.map(n => ({ key: n.key, output: n.json })) };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `workflow-run-${sc.id}.json`; a.click();
+});
+
+render();
+</script>
+</body>
+</html>
