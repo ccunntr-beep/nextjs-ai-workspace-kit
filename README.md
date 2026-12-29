@@ -1,5 +1,12 @@
 # Next.js AI Workspace Kit
 
+> **Live Demo (Zero Setup · Interactive 4-Stage DAG):** https://ccunntr-beep.github.io/nextjs-ai-workspace-kit/
+> Try three real business automation scenarios (supplier quote audit, ticket triage & KB reply draft, 30-day AI rollout scoping) with live step execution, contract JSON inspection, and cost telemetry right in your browser.
+
+![AI Workflow Workspace Live Demo](docs/preview.png)
+
+---
+
 A production-structured **Next.js App Router + React + TypeScript + Tailwind CSS** starter for building streaming AI agent workspaces with deterministic DAG step inspection, typed Server-Sent Events (SSE), optimistic run controls, and live telemetry.
 
 Designed as a clean, zero-bloat foundation you can run immediately with zero API keys—and wire directly to any OpenAI-compatible or custom LLM backend when ready for production.
